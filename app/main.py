@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.database import DEFAULT_DB_PATH, Database
@@ -280,6 +282,14 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
     @app.get("/api/certificates/{student_id}")
     def list_certificates(student_id: int) -> list[dict]:
         return [asdict(c) for c in quiz_service.list_certificates(student_id)]
+
+    static_dir = Path(__file__).parent / "static"
+    if static_dir.exists():
+        app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+        @app.get("/")
+        def serve_index() -> FileResponse:
+            return FileResponse(static_dir / "index.html")
 
     return app
 
