@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EduFlow LMS — Online Learning & Course Management</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">EF</span>
+      <div>
+        <h1>EduFlow LMS</h1>
+        <p class="subtitle">Online Learning &amp; Course Management System &middot; RUET CSE 3206</p>
+      </div>
+    </div>
+    <div class="stats-bar" id="stats-bar">
+      <div class="stat"><span id="stat-users">0</span><small>Users</small></div>
+      <div class="stat"><span id="stat-courses">0</span><small>Courses</small></div>
+      <div class="stat"><span id="stat-enrollments">0</span><small>Enrollments</small></div>
+      <div class="stat"><span id="stat-notifications">0</span><small>Events</small></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="users" id="tab-btn-users">1. Users</button>
+      <button class="tab" data-tab="courses" id="tab-btn-courses">2. Courses &amp; Lessons</button>
+      <button class="tab" data-tab="enrollments" id="tab-btn-enrollments">3. Enrollment &amp; Billing</button>
+      <button class="tab" data-tab="quizzes" id="tab-btn-quizzes">4. Quizzes &amp; Certificates</button>
+      <button class="tab" data-tab="notifications" id="tab-btn-notifications">5. Activity Feed</button>
+    </nav>
+
+    <!-- Tab 1: Users -->
+    <section class="panel active" id="panel-users">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Register User</h2>
+          <form id="user-form">
+            <label>Full Name <input type="text" id="user-name" required placeholder="e.g., Ayesha Rahman" /></label>
+            <label>Email <input type="email" id="user-email" required placeholder="ayesha@ruet.ac.bd" /></label>
+            <label>Role
+              <select id="user-role">
+                <option value="student">Student</option>
+                <option value="instructor">Instructor</option>
+                <option value="admin">Admin</option>
+              </select>
+            </label>
+            <button type="submit" id="btn-register-user">Register User</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Registered Users</h2>
+          <ul class="item-list" id="users-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: Courses & Lessons -->
+    <section class="panel" id="panel-courses">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Create Course</h2>
+          <form id="course-form">
+            <label>Title <input type="text" id="course-title" required placeholder="Software Engineering" /></label>
+            <label>Description <textarea id="course-desc" required placeholder="SDLC, Design Patterns, TDD"></textarea></label>
+            <div class="row">
+              <label>Category <input type="text" id="course-category" value="Computer Science" /></label>
+              <label>Level
+                <select id="course-level">
+                  <option>Beginner</option>
+                  <option selected>Intermediate</option>
+                  <option>Advanced</option>
+                </select>
+              </label>
+            </div>
+            <div class="row">
+              <label>Price (USD) <input type="number" id="course-price" step="0.01" value="100" /></label>
+              <label>Instructor <select id="course-instructor"></select></label>
+            </div>
+            <button type="submit" id="btn-create-course">Create Course</button>
+          </form>
+
+          <hr />
+          <h3>Add Lesson (Factory Method)</h3>
+          <form id="lesson-form">
+            <label>Course <select id="lesson-course"></select></label>
+            <label>Lesson Title <input type="text" id="lesson-title" required placeholder="Factory Method Pattern" /></label>
+            <div class="row">
+              <label>Content Type
+                <select id="lesson-type">
+                  <option value="video">Video</option>
+                  <option value="article">Article</option>
+                  <option value="quiz">Quiz</option>
+                </select>
+              </label>
+              <label>Duration (min) <input type="number" id="lesson-duration" value="15" /></label>
+            </div>
+            <label>Content / URL <textarea id="lesson-body" required placeholder="https://cdn.eduflow.edu/lesson1.mp4"></textarea></label>
+            <button type="submit" id="btn-add-lesson">Add Lesson</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Course Catalog</h2>
+          <input type="text" id="course-search" placeholder="Search courses..." />
+          <div id="courses-list" class="card-stack"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Enrollment & Billing -->
+    <section class="panel" id="panel-enrollments">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Enroll Student (Strategy + Payment Adapter)</h2>
+          <form id="enroll-form">
+            <label>Student <select id="enroll-student"></select></label>
+            <label>Course <select id="enroll-course"></select></label>
+            <label>Pricing Strategy
+              <select id="enroll-strategy">
+                <option value="standard">Standard (Full Price)</option>
+                <option value="discount20">Discount 20% (Promo)</option>
+                <option value="bundle">Bundle Loyalty (10% / 30% Off)</option>
+                <option value="scholarship">Scholarship (100% Waived)</option>
+              </select>
+            </label>
+            <button type="submit" id="btn-enroll">Complete Enrollment</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Active Enrollments</h2>
+          <ul class="item-list" id="enrollments-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Quizzes & Certificates -->
+    <section class="panel" id="panel-quizzes">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Create Sample Quiz</h2>
+          <form id="quiz-form">
+            <label>Course <select id="quiz-course"></select></label>
+            <label>Quiz Title <input type="text" id="quiz-title" value="Design Patterns Checkpoint" required /></label>
+            <button type="submit" id="btn-create-quiz">Create 2-Question Quiz</button>
+          </form>
+          <hr />
+          <h3>Take Quiz</h3>
+          <form id="attempt-form">
+            <label>Student <select id="attempt-student"></select></label>
+            <label>Quiz <select id="attempt-quiz"></select></label>
+            <p class="hint">Q1: Which pattern creates objects? (0=Factory, 1=Observer)<br/>Q2: Which swaps pricing algorithms? (0=Adapter, 1=Strategy)</p>
+            <div class="row">
+              <label>Q1 Answer <input type="number" id="attempt-q1" value="0" min="0" max="1" /></label>
+              <label>Q2 Answer <input type="number" id="attempt-q2" value="1" min="0" max="1" /></label>
+            </div>
+            <button type="submit" id="btn-submit-quiz">Submit Quiz</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Quiz Result &amp; Earned Certificates</h2>
+          <div id="quiz-result" class="result-box">Submit a quiz to see your score and certificate.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Notifications -->
+    <section class="panel" id="panel-notifications">
+      <div class="card">
+        <h2>Observer Event Feed (Notifications)</h2>
+        <ul class="item-list" id="notifications-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
