@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: EduFlow Project Report & Docs
+    url: https://github.com/JuhayerAalTausif/eduflow-lms/tree/main/docs
+    about: Read architecture decisions, UML diagrams, and requirements before opening an issue.

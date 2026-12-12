@@ -1,0 +1,47 @@
+name: Feature Request / User Story
+description: Propose a new functional module or user story for EduFlow LMS
+title: "[FEAT]: "
+labels: ["enhancement", "backlog"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template to track Agile user stories on the EduFlow GitHub Project board.
+  - type: input
+    id: module
+    attributes:
+      label: Functional Module
+      description: Which EduFlow module does this story belong to?
+      placeholder: "e.g., Course Management, Enrollment & Billing, Quiz & Certificates"
+    validations:
+      required: true
+  - type: textarea
+    id: user_story
+    attributes:
+      label: User Story
+      description: Follow the standard Agile user story format.
+      placeholder: "As a [student/instructor/admin], I want to [action], so that [benefit]."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Acceptance Criteria
+      description: Measurable conditions that must pass before moving this issue to Done.
+      placeholder: |
+        - [ ] Unit tests written first (TDD)
+        - [ ] External dependencies mocked
+        - [ ] CI pipeline green
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 - Critical
+        - P1 - High
+        - P2 - Medium
+        - P3 - Low
+    validations:
+      required: true
