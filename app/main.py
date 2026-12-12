@@ -10,16 +10,25 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app.database import DEFAULT_DB_PATH, Database
+from app.patterns.event_bus import (
+    AnalyticsObserver,
+    CourseEventBus,
+    NotificationObserver,
+)
+from app.patterns.payment_adapter import StripePaymentAdapter
 from app.repositories.sqlite_repositories import (
     SQLiteCourseRepository,
+    SQLiteEnrollmentRepository,
+    SQLiteNotificationRepository,
     SQLiteUserRepository,
 )
 from app.services.course_service import CourseService
+from app.services.enrollment_service import EnrollmentService
 from app.services.user_service import UserService
 
 APP_METADATA = {
     "name": "EduFlow LMS",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Online Learning & Course Management System (CSE 3206)",
 }
 
@@ -47,6 +56,16 @@ class LessonCreateRequest(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class EnrollmentCreateRequest(BaseModel):
+    student_id: int
+    course_id: int
+    pricing_strategy: str = "standard"
+
+
+class LessonCompleteRequest(BaseModel):
+    student_id: int
+
+
 def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
     app = FastAPI(
         title=APP_METADATA["name"],
@@ -57,9 +76,26 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
     db = Database(db_path)
     user_repo = SQLiteUserRepository(db)
     course_repo = SQLiteCourseRepository(db)
+    enrollment_repo = SQLiteEnrollmentRepository(db)
+    notification_repo = SQLiteNotificationRepository(db)
+
+    event_bus = CourseEventBus()
+    notif_observer = NotificationObserver(notification_repo)
+    analytics_observer = AnalyticsObserver()
+    event_bus.subscribe("*", notif_observer)
+    event_bus.subscribe("*", analytics_observer)
+
+    payment_gateway = StripePaymentAdapter()
 
     user_service = UserService(user_repo)
     course_service = CourseService(course_repo, user_repo)
+    enrollment_service = EnrollmentService(
+        enrollment_repo=enrollment_repo,
+        course_repo=course_repo,
+        user_repo=user_repo,
+        payment_gateway=payment_gateway,
+        event_bus=event_bus,
+    )
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -128,6 +164,50 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
             return [asdict(lesson) for lesson in course_service.list_lessons(course_id)]
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/api/enrollments", status_code=201)
+    def enroll(payload: EnrollmentCreateRequest) -> dict:
+        try:
+            enrollment = enrollment_service.enroll_student(
+                student_id=payload.student_id,
+                course_id=payload.course_id,
+                pricing_strategy=payload.pricing_strategy,
+            )
+            return asdict(enrollment)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except RuntimeError as exc:
+            raise HTTPException(status_code=402, detail=str(exc)) from exc
+
+    @app.get("/api/enrollments")
+    def list_enrollments(student_id: int | None = None) -> list[dict]:
+        if student_id is not None:
+            return [
+                asdict(e)
+                for e in enrollment_service.list_student_enrollments(student_id)
+            ]
+        return [asdict(e) for e in enrollment_service.list_all_enrollments()]
+
+    @app.post("/api/lessons/{lesson_id}/complete")
+    def complete_lesson(lesson_id: int, payload: LessonCompleteRequest) -> dict:
+        try:
+            return enrollment_service.complete_lesson(payload.student_id, lesson_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    @app.get("/api/courses/{course_id}/progress/{student_id}")
+    def get_progress(course_id: int, student_id: int) -> dict:
+        return enrollment_service.get_course_progress(student_id, course_id)
+
+    @app.get("/api/notifications")
+    def list_notifications(user_id: int | None = None) -> list[dict]:
+        if user_id is not None:
+            return [asdict(n) for n in notification_repo.list_by_user(user_id)]
+        return [asdict(n) for n in notification_repo.list_recent()]
 
     return app
 
