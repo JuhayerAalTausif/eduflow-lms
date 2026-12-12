@@ -1,0 +1,31 @@
+# Self-Directed Learning Log & Reflection Essay (CO4, PO12)
+
+- **Course:** CSE 3206 – Software Engineering Sessional (22 Series), RUET
+- **Project:** EduFlow LMS ([github.com/JuhayerAalTausif/eduflow-lms](https://github.com/JuhayerAalTausif/eduflow-lms))
+- **Self-Directed Tool:** GitHub Projects (v2) & YAML Issue/PR Templates (Agile Kanban Workflow)
+
+---
+
+## Part 1: Self-Directed Learning Log
+
+| Session | Focus Area | Learning Resource Used | Key Takeaway | Applied in EduFlow |
+|---|---|---|---|---|
+| Session 1 | GitHub Issue Forms (YAML) & PR Templates | GitHub Docs — *Syntax for GitHub's form schema* | YAML issue forms enforce required fields (Module, User Story, Acceptance Criteria, Priority) unlike plain Markdown templates. | Created `.github/ISSUE_TEMPLATE/feature_request.yml`, `bug_report.yml`, `config.yml`, and `PULL_REQUEST_TEMPLATE.md`. |
+| Session 2 | GitHub Projects v2 CLI & Automation | GitHub CLI Manual (`gh project`) & GitHub Docs | Personal access tokens require explicit `project` and `workflow` OAuth scopes to automate board creation and Actions pushes. | Refreshed CLI scopes, created public Kanban board `#1`, linked repo, and added Issues `#1`–`#6`. |
+| Session 3 | Applying Design Patterns under TDD | Refactoring.Guru (Factory, Strategy, Observer, Adapter) & PyTest Docs | Designing abstract interfaces first makes `MagicMock` isolation natural and exposes OCP violations early in code review. | Rejected naive PR `#9`; refactored to `PricingStrategy`, `StripePaymentAdapter`, and `CourseEventBus` in PR `#10`. |
+| Session 4 | Headless Selenium & SQLite Resource Safety | Selenium 4 Manager Docs & Python `sqlite3` Docs | `with sqlite3.connect()` commits transactions but does not close connections; wrapping in `@contextmanager` eliminates `ResourceWarning`. | Fixed `app/database.py` connection closing and added headless Chrome E2E CI job (`tests/e2e/test_eduflow_e2e.py`). |
+| Session 5 | Git Merge Conflict & CI Verification | Pro Git Book (Chapter 3.2 — Basic Merge Conflicts) | Resolving conflicts safely requires understanding intent from both branches and re-running lint/test suites before committing. | Resolved `app/main.py` conflict in commit `f9ada4e` and verified all 27 tests pass in GitHub Actions. |
+
+---
+
+## Part 2: Reflection Essay
+
+Designing and building **EduFlow**, an Online Learning and Course Management System, taught me how individual software engineering practices reinforce one another when combined across a full Software Development Lifecycle. Beyond the sessional syllabus—design patterns, Test-Driven Development (TDD), mocking, Selenium, Git branching, and GitHub Actions—I chose **GitHub Projects (v2) with YAML Issue and Pull Request Templates** as my self-directed learning tool to practice structured Agile Kanban management.
+
+My technical decision to adopt GitHub Projects over Jira or Trello was driven by workflow cohesion. Jira excels in large enterprise organizations, yet its configuration overhead and external synchronization add friction for a small team or solo developer. Trello provides simple visual columns, but its cards remain detached from source code, pull requests, and CI status. GitHub Projects lives directly inside the repository ecosystem: each of EduFlow's six functional modules began as a structured user story created with a YAML Issue Form, was tracked on our public Kanban board, and closed automatically when its corresponding pull request merged with a `Closes #N` reference. Combined with a standardized PR template, this kept planning, architectural review, and automated verification tightly aligned.
+
+Several concrete technical challenges sharpened my understanding during implementation. First, automating GitHub Projects and GitHub Actions from the command line initially failed due to missing OAuth token scopes; learning to inspect and refresh `project` and `workflow` scopes taught me how GitHub enforces least-privilege permissions. Second, during code review of PR #9, an initial `EnrollmentService` using inline `if/elif` discount rules revealed how easily business logic violates the Open/Closed Principle and becomes untestable when coupled to a concrete payment provider. Closing PR #9 as rejected and superseding it with PR #10—introducing the Strategy, Adapter, and Observer patterns—demonstrated in practice why design patterns exist. Third, running integration tests exposed twenty-one Python `ResourceWarning: unclosed database` alerts because SQLite's default context manager commits transactions without closing the underlying connection. Wrapping connections in a custom `@contextmanager` eliminated every warning. Finally, merging concurrent metadata and `/api/stats` changes from `main` into `feat/quiz-certificates` produced a real merge conflict in `app/main.py`, reinforcing the habit of inspecting both branches' intent and re-running Ruff and PyTest before committing a resolution.
+
+Evaluating my learning resources honestly, the official GitHub Docs and `gh` CLI manual were accurate and authoritative, though their examples sometimes assume organization-owned boards rather than personal user projects, requiring careful adjustment of `--owner` flags. Refactoring.Guru provided intuitive UML diagrams and clear trade-offs for choosing Strategy and Factory Method, while PyTest and FastAPI documentation made dependency injection and `TestClient` integration straightforward. Selenium 4's built-in Selenium Manager simplified headless Chrome setup in GitHub Actions, though debugging DNS and driver-caching behavior required reading error logs closely rather than relying on older blog tutorials that still recommend deprecated third-party driver managers.
+
+Based on lessons from EduFlow, my next skill to learn is **containerization and production deployment using Docker, PostgreSQL, and GitHub Actions CD pipelines**. While SQLite worked well for a single-node prototype and fast isolated tests, a real-world LMS requires concurrent multi-user database access, environment-parity containers, schema migrations via Alembic, and automated staging deployments. Mastering Docker Compose and PostgreSQL next will build directly on EduFlow's Repository pattern—allowing me to swap `SQLiteUserRepository` for a `PostgresUserRepository` without changing a single line of business service code.
