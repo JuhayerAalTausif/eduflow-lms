@@ -32,7 +32,8 @@ from app.services.user_service import UserService
 APP_METADATA = {
     "name": "EduFlow LMS",
     "version": "0.4.0",
-    "description": "Online Learning & Course Management System with Quizzes & Certificates",
+    "description": "Online Learning & Course Management System (RUET CSE 3206) — Courses, Quizzes & Certificates",
+    "maintainer": "Juhayer Al Tausif",
 }
 
 
@@ -124,6 +125,15 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok", "version": APP_METADATA["version"]}
+
+    @app.get("/api/stats")
+    def stats() -> dict[str, int]:
+        return {
+            "users": len(user_service.list_users()),
+            "courses": len(course_service.list_courses()),
+            "enrollments": len(enrollment_service.list_all_enrollments()),
+            "notifications": len(notification_repo.list_recent(limit=100)),
+        }
 
     @app.post("/api/users", status_code=201)
     def register_user(payload: UserCreateRequest) -> dict:
