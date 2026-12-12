@@ -4,7 +4,15 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from app.models.domain import Certificate, Course, Enrollment, Quiz, QuizAttempt, User, UserRole
+from app.models.domain import (
+    Certificate,
+    Course,
+    Enrollment,
+    Quiz,
+    QuizAttempt,
+    User,
+    UserRole,
+)
 from app.patterns.event_bus import CourseEventBus
 from app.services.quiz_service import QuizService
 
@@ -121,6 +129,7 @@ def test_submit_quiz_fail_does_not_issue_certificate():
     assert result["attempt"].passed is False
     assert result["certificate"] is None
     cert_repo.create.assert_not_called()
+    event_bus.publish.assert_not_called()
 
 
 def test_submit_quiz_requires_enrollment():

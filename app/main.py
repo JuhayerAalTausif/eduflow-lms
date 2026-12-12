@@ -17,19 +17,22 @@ from app.patterns.event_bus import (
 )
 from app.patterns.payment_adapter import StripePaymentAdapter
 from app.repositories.sqlite_repositories import (
+    SQLiteCertificateRepository,
     SQLiteCourseRepository,
     SQLiteEnrollmentRepository,
     SQLiteNotificationRepository,
+    SQLiteQuizRepository,
     SQLiteUserRepository,
 )
 from app.services.course_service import CourseService
 from app.services.enrollment_service import EnrollmentService
+from app.services.quiz_service import QuizService
 from app.services.user_service import UserService
 
 APP_METADATA = {
     "name": "EduFlow LMS",
-    "version": "0.3.0",
-    "description": "Online Learning & Course Management System (CSE 3206)",
+    "version": "0.4.0",
+    "description": "Online Learning & Course Management System with Quizzes & Certificates",
 }
 
 
@@ -66,6 +69,17 @@ class LessonCompleteRequest(BaseModel):
     student_id: int
 
 
+class QuizCreateRequest(BaseModel):
+    title: str
+    passing_score: float = 70.0
+    questions: list[dict[str, Any]]
+
+
+class QuizAttemptRequest(BaseModel):
+    student_id: int
+    answers: list[int]
+
+
 def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
     app = FastAPI(
         title=APP_METADATA["name"],
@@ -77,6 +91,8 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
     user_repo = SQLiteUserRepository(db)
     course_repo = SQLiteCourseRepository(db)
     enrollment_repo = SQLiteEnrollmentRepository(db)
+    quiz_repo = SQLiteQuizRepository(db)
+    cert_repo = SQLiteCertificateRepository(db)
     notification_repo = SQLiteNotificationRepository(db)
 
     event_bus = CourseEventBus()
@@ -94,6 +110,14 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
         course_repo=course_repo,
         user_repo=user_repo,
         payment_gateway=payment_gateway,
+        event_bus=event_bus,
+    )
+    quiz_service = QuizService(
+        quiz_repo=quiz_repo,
+        cert_repo=cert_repo,
+        course_repo=course_repo,
+        enrollment_repo=enrollment_repo,
+        user_repo=user_repo,
         event_bus=event_bus,
     )
 
@@ -208,6 +232,44 @@ def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
         if user_id is not None:
             return [asdict(n) for n in notification_repo.list_by_user(user_id)]
         return [asdict(n) for n in notification_repo.list_recent()]
+
+    @app.post("/api/courses/{course_id}/quizzes", status_code=201)
+    def create_quiz(course_id: int, payload: QuizCreateRequest) -> dict:
+        try:
+            quiz = quiz_service.create_quiz(
+                course_id=course_id,
+                title=payload.title,
+                questions=payload.questions,
+                passing_score=payload.passing_score,
+            )
+            return asdict(quiz)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.get("/api/courses/{course_id}/quizzes")
+    def list_quizzes(course_id: int) -> list[dict]:
+        return [asdict(q) for q in quiz_service.list_quizzes(course_id)]
+
+    @app.post("/api/quizzes/{quiz_id}/attempts")
+    def submit_quiz_attempt(quiz_id: int, payload: QuizAttemptRequest) -> dict:
+        try:
+            res = quiz_service.submit_attempt(
+                quiz_id=quiz_id, student_id=payload.student_id, answers=payload.answers
+            )
+            return {
+                "attempt": asdict(res["attempt"]),
+                "certificate": asdict(res["certificate"]) if res["certificate"] else None,
+            }
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    @app.get("/api/certificates/{student_id}")
+    def list_certificates(student_id: int) -> list[dict]:
+        return [asdict(c) for c in quiz_service.list_certificates(student_id)]
 
     return app
 
